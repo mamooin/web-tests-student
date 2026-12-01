@@ -1,93 +1,85 @@
 # UI тесты Testboard
 
-Учебный проект школы QA Авито на **JavaScript и Playwright Test** для сайта [Testboard](https://testboard.avito.com/).
+Учебный проект на JavaScript и Playwright Test для https://testboard.avito.com.
+Реализована практика по архитектуре UI-тестов из PDF занятия 13.
 
-Сделайте **один форк** этого репозитория в свой аккаунт. В нём вы напишете первый UI-тест, затем примените Page Object и выполните лабораторную. Готовых решений в исходной заготовке нет.
+## Сценарии
 
-Все задания доступны заранее для подготовки. **Сейчас выполняйте и сдавайте только первую практику по автоматизации UI.** Архитектуру и лабораторную можно изучить заранее; к их выполнению и сдаче переходите после соответствующих занятий и объявления преподавателя. Продолжайте работу в этом же форке.
+В `tests/practice/login.spec.js` находятся два обязательных независимых теста:
 
-## Задания
+1. Отправка пустой формы входа: проверяются «Email обязателен» и «Пароль обязателен».
+2. Вход через API: профиль открывается через меню, email в интерфейсе сравнивается с email учебного аккаунта из `.env`.
 
-| Задание | Когда выполнять | Что нужно сделать | Результат |
-| --- | --- | --- | --- |
-| [Практика по автоматизации UI](docs/01-first-test.md) | **Сейчас** | Проверить ошибки пустой формы входа | Один тест с двумя проверками |
-| [Практика по архитектуре](docs/02-architecture.md) | **Для ознакомления — следующее занятие** | После изучения ООП и архитектуры перенести первый тест на Page Object и добавить два сценария | Три независимых теста, helper и настройки |
-| [Лабораторная работа](docs/03-laboratory.md) | **Для ознакомления — после блока практик** | Проверить создание объявлений и избранное, реализовать подготовку и очистку данных | Ещё минимум 12 UI-тестов, включая пять негативных; максимум 15 баллов |
+Каждый тест разделён на Arrange (подготовка), Act (действие) и Assert (проверки).
+Гостевой сценарий использует `page`, сценарий профиля — `authedPage`.
+Playwright создаёт отдельный контекст браузера для каждого теста.
+Регистрация нового пользователя — дополнительное задание со звёздочкой и в этот набор не входит.
 
-Каталоги pages, helpers, configs и fixtures создавайте по мере выполнения соответствующих заданий. Для первой практики достаточно tests/empty-login.spec.js.
+## Структура
+
+```text
+pages/
+  basePage.js          # page текущего теста и открытие пути
+  mainPage.js          # открытие формы входа и профиля через меню
+  loginPopupPage.js    # локаторы и действия внутри попапа
+  profilePage.js       # локатор email профиля
+helpers/auth.js       # вход через API и установка сессии в localStorage
+fixtures/auth.fixture.js  # подготовка authedPage через helper
+configs/environment.js   # загрузка .env, baseURL и loadCredentials()
+tests/practice/login.spec.js
+```
+
+Page Object хранят локаторы и действия; ожидаемые результаты и `expect` остаются в тестах.
+Страницы наследуют `BasePage` и получают свою `page` через `super(page)`.
+Фикстура авторизации запрашивается только тестом профиля. Пустая форма не требует аккаунта.
+Исходный `tests/empty-login.spec.js` перенесён, чтобы сценарий не запускался дважды.
 
 ## Подготовка
 
-1. Установите [Node.js](https://nodejs.org/en/download) версии 22.15 или новее и [Git](https://git-scm.com/downloads). Используйте WebStorm или VS Code.
-2. На странице [qa-course-avito/web-tests-student](https://github.com/qa-course-avito/web-tests-student) нажмите **Fork**, выберите свой аккаунт и затем **Create fork**.
-3. В своём форке нажмите **Code** и скопируйте HTTPS-адрес. Клонируйте именно свой репозиторий:
+Нужен Node.js версии 22.15 или новее.
 
-```bash
-git clone https://github.com/YOUR_GITHUB_LOGIN/web-tests-student.git
-cd web-tests-student
+```powershell
 npm ci
 npx playwright install chromium
+Copy-Item .env.example .env
 ```
 
-В команде замените YOUR_GITHUB_LOGIN на свой GitHub-логин. Если при создании форка изменили имя репозитория, используйте его адрес и название папки. Для отправки изменений настройте [аутентификацию GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github).
+В локальном `.env` укажите существующий учебный аккаунт:
 
-Для первой практики и практики по архитектуре учебный аккаунт Testboard и .env не нужны. Файл .env.example и фотография assets/test-photo.png подготовлены для лабораторной; настройку аккаунта, чтение .env и подготовку данных выполняйте на её этапе.
+```dotenv
+BASE_URL=https://testboard.avito.com
+E2E_USER_EMAIL=your-account@example.com
+E2E_USER_PASSWORD=your-password
+```
 
-## Запуск и отладка
+По умолчанию тесты используют Chromium Playwright. Если установлен Google Chrome, можно добавить `E2E_BROWSER_CHANNEL=chrome` в локальный `.env` и запускать те же команды без скачивания Chromium.
 
-```bash
-# Все тесты проекта
-npm test
+Адрес передаётся в `use.baseURL` из `configs/environment.js`.
+Email и пароль проверяются при подготовке авторизованной страницы.
+В Git включается только `.env.example`. Пароли, `.env`, сессии и результаты запусков исключены через `.gitignore`.
+Не добавляйте содержимое `.env` или токены в логи и отчёты.
 
-# Запуск с видимым браузером
-npm test -- --headed
+## Проверка независимости
 
-# Пошаговая отладка в Playwright Inspector
-npm test -- --debug
+```powershell
+# Весь набор
+npm test -- tests/practice
 
-# Интерактивный режим Playwright
-npm test -- --ui
+# Каждый тест отдельно
+npm test -- tests/practice -g "пустая форма"
+npm test -- tests/practice -g "вход через API"
 
-# Открыть HTML-отчёт после запуска
+# Весь набор три раза подряд
+npm test -- tests/practice --repeat-each=3
+
+# HTML-отчёт
 npm run report
 ```
 
-В исходном tests/empty-login.spec.js оставлен throw с сообщением TODO. До реализации сценария запуск завершится этой ошибкой. Замените заготовку своим тестом и удалите throw.
+Для отладки добавьте `--headed`, `--debug` или `--ui` к команде запуска.
+При ошибке screenshot и trace сохраняются в `test-results`; отчёт — в `playwright-report`.
+Trace авторизованного теста может содержать данные сессии, поэтому храните результаты локально.
 
-При падении Playwright сохраняет screenshot и trace в test-results. В HTML-отчёте можно открыть trace; локально его также можно посмотреть командой `npx playwright show-trace`, указав путь к trace.zip. Результаты запусков и данные сессии исключены из Git.
-
-## Первая практика
-
-В [tests/empty-login.spec.js](tests/empty-login.spec.js) реализуйте **один test()**:
-
-1. Откройте главную страницу.
-2. Откройте форму входа.
-3. Отправьте форму с пустыми email и паролем.
-4. Проверьте сообщения **«Email обязателен»** и **«Пароль обязателен»**.
-
-Все пять TODO относятся к одному тесту. Локаторы найдите самостоятельно в DevTools. Подробности и критерии готовности — в [задании первой практики](docs/01-first-test.md).
-
-## Сохранение работы
-
-После выполнения задания проверьте состав изменений, создайте коммит и отправьте его в свой форк:
-
-```bash
-git status
-git add tests/empty-login.spec.js
-git commit -m "Add first UI test"
-git push origin main
-git rev-parse HEAD
-```
-
-Преподавателю передайте ссылку на свой форк и SHA коммита текущего задания. Сохраните тест и продолжайте работу в этом же репозитории после следующих занятий; повторный форк не нужен. Для следующих заданий добавляйте в коммит созданные модули и тесты.
-
-В Git не должны попадать .env, пароли, токены, сохранённые сессии, node_modules и результаты запусков. Перед отправкой проверяйте `git diff --cached`.
-
-## Полезные ссылки
-
-- [Playwright на JavaScript](https://playwright.dev/docs/intro)
-- [Локаторы](https://playwright.dev/docs/locators)
-- [Проверки expect](https://playwright.dev/docs/test-assertions)
-- [Page Object — к практике по архитектуре](https://playwright.dev/docs/pom)
-- [Спецификация API Testboard — к лабораторной](https://testboard.avito.com/docs/swagger.json)
-- [Как сделать форк репозитория](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/fork-a-repo)
+Материалы других этапов сохранены в `docs/`. Старое описание практики в `docs/02-architecture.md`
+отличается от актуального PDF: здесь реализованы обязательные сценарии пустой формы и профиля с входом через API.
+Лабораторная работа описана в `docs/03-laboratory.md`.
